@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Opening… | STAATUS</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;background:#354e69;color:#ffffe8;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;text-align:center;padding:24px}
+  .box{max-width:420px}
+  h1{font-size:22px;margin:0 0 10px;letter-spacing:-.02em}
+  p{margin:6px 0;opacity:.85;font-size:15px}
+  a.go{display:inline-block;margin-top:14px;padding:10px 20px;border-radius:999px;background:#ffffe8;color:#354e69;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<div class="box" id="box"><h1>STAATUS</h1><p id="msg">Opening your link…</p></div>
+<script>
+(function () {
+  'use strict';
+  // Hosts that redirect straight away. Anything else shows the address and waits for a click, so this page can never be used to disguise a link.
+  var FAST = ['instagram.com', 'tberbs443.github.io', 'docs.google.com', 'forms.gle', 'calendar.google.com', 'drive.google.com', 'calendly.com', 'partiful.com',
+    'eventbrite.com', 'lu.ma', 'youtube.com', 'youtu.be', 'spotify.com', 'tiktok.com', 'maps.app.goo.gl'];
+  var LOGGER = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  var q = new URLSearchParams(location.search);
+  var code = (q.get('c') || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 60);
+  var logger = q.get('l') || '';
+  var dest = '';
+  try {
+    var b = (q.get('u') || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    dest = decodeURIComponent(escape(atob(b)));
+  } catch (e) { dest = ''; }
+  var url = null;
+  try { url = new URL(dest); } catch (e) { url = null; }
+  var msg = document.getElementById('msg'), box = document.getElementById('box');
+  if (!url || url.protocol !== 'https:') { msg.textContent = 'This link is not valid.'; return; }
+  var host = url.hostname.replace(/^www\./, '');
+  var fast = FAST.indexOf(host) >= 0;
+  var ua = navigator.userAgent || '';
+  var device = /iPad|Tablet/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop';
+
+  function log() {
+    if (!code || !LOGGER.test(logger)) return Promise.resolve();
+    var u = logger + '?c=' + encodeURIComponent(code) + '&d=' + encodeURIComponent(host + url.pathname) + '&v=' + device;
+    return Promise.race([
+      fetch(u, { mode: 'no-cors', keepalive: true, cache: 'no-store', referrerPolicy: 'no-referrer' }).catch(function () {}),
+      new Promise(function (r) { setTimeout(r, 1400); })
+    ]);
+  }
+  if (fast) {
+    log().then(function () { location.replace(url.href); });
+  } else {
+    log();
+    msg.textContent = 'You are going to ' + host;
+    var a = document.createElement('a'); a.className = 'go'; a.href = url.href; a.textContent = 'Continue'; a.rel = 'noopener noreferrer'; box.appendChild(a);
+  }
+})();
+</script>
+</body>
+</html>
